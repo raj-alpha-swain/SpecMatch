@@ -1,0 +1,67 @@
+# SpecMatch insight-service (supporting application): bulk tender jobs, notifications,
+# standard-revision alerts and analytics.
+# It owns its own database (specmatch_insight) and never reads core's tables.
+
+spring:
+  application:
+    name: insight-service
+  config:
+    import: optional:file:.env[.properties],optional:file:insight-service/.env[.properties]
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/specmatch_insight?serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true}
+    username: ${DB_USERNAME:specmatch_insight_app}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 5000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+        type:
+          preferred_instant_jdbc_type: TIMESTAMP
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+server:
+  port: ${SERVER_PORT:8081}
+  error:
+    include-message: never
+    include-stacktrace: never
+
+app:
+  security:
+    jwt:
+      issuer: ${JWT_ISSUER:specmatch-core}
+      audience: ${JWT_AUDIENCE:specmatch-api}
+      # Public keys come from core-service. Fetched lazily on the first request, then cached.
+      jwk-set-uri: ${CORE_JWKS_URI:http://localhost:8080/.well-known/jwks.json}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:true}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:true}
+    path: /swagger-ui.html
+
+logging:
+  level:
+    com.specmatch: INFO

@@ -1,0 +1,9 @@
+[project]
+name = "specmatch-ml-service"
+version = "0.1.0"
+description = "SpecMatch ML service: BIS group classifier and standard ranker served over FastAPI"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

@@ -1,0 +1,43 @@
+<button type="button" class="icon-btn bell" (click)="toggle()" [attr.aria-expanded]="open()"
+        aria-haspopup="true" aria-label="Notifications">
+  <app-icon name="bell" />
+  @if (unread(); as count) {
+    <span class="badge-count">{{ count > 99 ? '99+' : count }}</span>
+  }
+</button>
+
+@if (open()) {
+  <section class="panel" role="dialog" aria-label="Notifications" animate.enter="enter-fade-up">
+    <header>
+      <h2>Notifications</h2>
+      @if (unread()) {
+        <button type="button" class="btn btn-ghost btn-sm" (click)="markAllRead()">Mark all read</button>
+      }
+    </header>
+
+    @if (loading()) {
+      <div class="list">
+        @for (row of [1, 2, 3]; track row) {
+          <div class="item"><app-skeleton width="70%" /><app-skeleton width="40%" height="12px" /></div>
+        }
+      </div>
+    } @else if (unavailable()) {
+      <p class="empty">Notifications are unavailable right now.</p>
+    } @else if (items().length === 0) {
+      <div class="empty">
+        <app-icon name="check" [size]="22" />
+        <p>You're all caught up.</p>
+      </div>
+    } @else {
+      <ul class="list">
+        @for (item of items(); track item.id) {
+          <li class="item" [class.unread]="!item.read">
+            <strong>{{ item.title }}</strong>
+            <span>{{ item.message }}</span>
+            <time [attr.datetime]="item.createdAt">{{ item.createdAt | date: 'MMM d, h:mm a' }}</time>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+}

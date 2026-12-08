@@ -1,0 +1,10 @@
+# Runtime dependencies (Python 3.12+). Pinned for reproducible model training and inference:
+# a model trained with one scikit-learn version should be served with the same version.
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+pydantic==2.14.4
+pydantic-settings==2.16.3
+scikit-learn==1.9.1
+pandas==3.1.2
+numpy==2.5.5
+joblib==1.6.0

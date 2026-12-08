@@ -1,0 +1,97 @@
+### SpecMatch Day 1 walkthrough. Run top to bottom in IntelliJ (HTTP Client) or VS Code (REST Client).
+### IntelliJ keeps cookies between requests, so the refresh-token cookie flows automatically.
+
+@core = http://localhost:8080
+@insight = http://localhost:8081
+
+### 1. Register an organization + admin
+POST {{core}}/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "organizationName": "Acme Procurement Cell",
+  "fullName": "Raj Sharma",
+  "email": "raj@acme-procurement.test",
+  "password": "correct horse battery staple"
+}
+
+> {% client.global.set("accessToken", response.body.accessToken); %}
+
+### 2. Log in (same user)
+POST {{core}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "raj@acme-procurement.test",
+  "password": "correct horse battery staple"
+}
+
+> {% client.global.set("accessToken", response.body.accessToken); %}
+
+### 3. Wrong password -> 401 INVALID_CREDENTIALS (also written to audit_logs)
+POST {{core}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "raj@acme-procurement.test",
+  "password": "definitely-wrong-password"
+}
+
+### 4. Who am I
+GET {{core}}/api/v1/users/me
+Authorization: Bearer {{accessToken}}
+
+### 5. Add an analyst (ADMIN only). Phone is stored AES-256-GCM encrypted.
+POST {{core}}/api/v1/users
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "fullName": "Asha Verma",
+  "email": "asha@acme-procurement.test",
+  "role": "ANALYST",
+  "password": "another long passphrase",
+  "phone": "+91 98765 43210"
+}
+
+### 6. List members: filter, search, sort, paginate (phone comes back masked)
+GET {{core}}/api/v1/users?role=ANALYST&q=asha&page=0&size=10&sort=fullName,asc
+Authorization: Bearer {{accessToken}}
+
+### 7. Validation error -> 400 with field errors
+POST {{core}}/api/v1/users
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "fullName": "", "email": "not-an-email", "role": "ANALYST", "password": "short" }
+
+### 8. No token -> 401 (ProblemDetail JSON)
+GET {{core}}/api/v1/users/me
+
+### 9. Rotate the refresh token (cookie sent automatically) -> new access token
+POST {{core}}/api/v1/auth/refresh
+
+> {% client.global.set("accessToken", response.body.accessToken); %}
+
+### 10. Public keys other services use to verify tokens
+GET {{core}}/.well-known/jwks.json
+
+### 11. Same access token works on insight-service (validated via core's JWKS, no shared secret)
+GET {{insight}}/api/v1/notifications/unread-count
+Authorization: Bearer {{accessToken}}
+
+### 12. Tampered token is rejected by insight-service -> 401 INVALID_TOKEN
+GET {{insight}}/api/v1/notifications
+Authorization: Bearer {{accessToken}}x
+
+### 13. Health checks
+GET {{core}}/actuator/health
+###
+GET {{insight}}/actuator/health
+###
+GET http://localhost:8000/health/ready
+###
+GET http://localhost:3000/health
+
+### 14. Logout: revokes the session family and clears the cookie
+POST {{core}}/api/v1/auth/logout

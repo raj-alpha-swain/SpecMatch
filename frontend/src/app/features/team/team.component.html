@@ -1,0 +1,173 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Workspace</p>
+      <h1>Team</h1>
+      <p class="page-subtitle">Admins, analysts and viewers in your organization.</p>
+    </div>
+    <button type="button" class="btn btn-primary" (click)="addOpen.set(true)">
+      <app-icon name="plus" [size]="16" /> Add member
+    </button>
+  </header>
+
+  <div class="card">
+    <div class="toolbar">
+      <label class="search">
+        <app-icon name="search" [size]="16" />
+        <span class="sr-only">Search members</span>
+        <input type="search" [formControl]="searchControl" placeholder="Search by name or email" />
+      </label>
+      <div class="segmented" role="group" aria-label="Filter by role">
+        @for (filter of roleFilters; track filter.value) {
+          <button type="button" [class.active]="role() === filter.value" [attr.aria-pressed]="role() === filter.value"
+                  (click)="setRole(filter.value)">
+            {{ filter.label }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table" [attr.aria-busy]="loading()">
+        <thead>
+          <tr>
+            <th scope="col">
+              <button type="button" class="sort-btn" [attr.aria-sort]="ariaSort('fullName')" (click)="toggleSort('fullName')">
+                Member
+                @if (sortField() === 'fullName') { <app-icon [name]="sortDirection() === 'asc' ? 'arrow-up' : 'arrow-down'" [size]="13" /> }
+              </button>
+            </th>
+            <th scope="col">
+              <button type="button" class="sort-btn" [attr.aria-sort]="ariaSort('role')" (click)="toggleSort('role')">
+                Role
+                @if (sortField() === 'role') { <app-icon [name]="sortDirection() === 'asc' ? 'arrow-up' : 'arrow-down'" [size]="13" /> }
+              </button>
+            </th>
+            <th scope="col">
+              <button type="button" class="sort-btn" [attr.aria-sort]="ariaSort('status')" (click)="toggleSort('status')">
+                Status
+                @if (sortField() === 'status') { <app-icon [name]="sortDirection() === 'asc' ? 'arrow-up' : 'arrow-down'" [size]="13" /> }
+              </button>
+            </th>
+            <th scope="col">Phone</th>
+            <th scope="col">
+              <button type="button" class="sort-btn" [attr.aria-sort]="ariaSort('lastLoginAt')" (click)="toggleSort('lastLoginAt')">
+                Last sign-in
+                @if (sortField() === 'lastLoginAt') { <app-icon [name]="sortDirection() === 'asc' ? 'arrow-up' : 'arrow-down'" [size]="13" /> }
+              </button>
+            </th>
+            <th scope="col">
+              <button type="button" class="sort-btn" [attr.aria-sort]="ariaSort('createdAt')" (click)="toggleSort('createdAt')">
+                Joined
+                @if (sortField() === 'createdAt') { <app-icon [name]="sortDirection() === 'asc' ? 'arrow-up' : 'arrow-down'" [size]="13" /> }
+              </button>
+            </th>
+            <th scope="col"><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading() && !result()) {
+            @for (row of skeletonRows; track row) {
+              <tr>
+                <td><div class="member"><app-skeleton width="32px" height="32px" /><app-skeleton width="160px" /></div></td>
+                <td><app-skeleton width="60px" /></td>
+                <td><app-skeleton width="60px" /></td>
+                <td><app-skeleton width="90px" /></td>
+                <td><app-skeleton width="110px" /></td>
+                <td><app-skeleton width="90px" /></td>
+                <td></td>
+              </tr>
+            }
+          } @else {
+            @for (member of result()?.content ?? []; track member.id) {
+              <tr [class.dim]="loading()">
+                <td>
+                  <div class="member">
+                    <app-avatar [name]="member.fullName" />
+                    <div>
+                      <strong>{{ member.fullName }}</strong>
+                      <span class="muted">{{ member.email }}</span>
+                    </div>
+                  </div>
+                </td>
+                <td><span class="badge" [attr.data-tone]="roleTone(member.role)">{{ roleLabels[member.role] }}</span></td>
+                <td>
+                  <span class="badge" [attr.data-tone]="member.status === 'ACTIVE' ? 'success' : 'danger'">
+                    <span class="dot"></span>{{ member.status === 'ACTIVE' ? 'Active' : 'Disabled' }}
+                  </span>
+                </td>
+                <td class="mono muted">{{ member.phone ?? '—' }}</td>
+                <td class="muted">{{ member.lastLoginAt ? (member.lastLoginAt | date: 'MMM d, y, h:mm a') : 'Never' }}</td>
+                <td class="muted">{{ member.createdAt | date: 'MMM d, y' }}</td>
+                <td class="actions">
+                  @if (member.id !== currentUserId()) {
+                    <button type="button" class="btn btn-ghost btn-sm" (click)="pendingStatusChange.set(member)">
+                      {{ member.status === 'ACTIVE' ? 'Disable' : 'Enable' }}
+                    </button>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7">
+                  <div class="empty-state">
+                    <app-icon name="users" [size]="28" />
+                    @if (loadFailed()) {
+                      <p>Members could not be loaded.</p>
+                    } @else {
+                      <p>No members match these filters.</p>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="table-footer">
+      <label class="page-size">
+        Rows
+        <select class="select" [value]="size()" (change)="changePageSize($event)">
+          @for (option of pageSizes; track option) {
+            <option [value]="option">{{ option }}</option>
+          }
+        </select>
+      </label>
+      <span>{{ rangeLabel() }}</span>
+      <div class="pager">
+        <button type="button" class="icon-btn" [disabled]="!result() || result()!.first" (click)="goToPage(page() - 1)"
+                aria-label="Previous page">
+          <app-icon name="chevron-left" />
+        </button>
+        <button type="button" class="icon-btn" [disabled]="!result() || result()!.last" (click)="goToPage(page() + 1)"
+                aria-label="Next page">
+          <app-icon name="chevron-right" />
+        </button>
+      </div>
+    </footer>
+  </div>
+</section>
+
+<app-add-member-dialog [open]="addOpen()" (closed)="addOpen.set(false)" (created)="onMemberCreated()" />
+
+@let member = pendingStatusChange();
+<app-modal [open]="member !== null" [heading]="member?.status === 'ACTIVE' ? 'Disable member?' : 'Enable member?'"
+           (closed)="pendingStatusChange.set(null)">
+  @if (member) {
+    @if (member.status === 'ACTIVE') {
+      <p><strong>{{ member.fullName }}</strong> will be signed out of every device. Their refresh tokens are revoked
+        now; an already-issued access token stops working within 15 minutes.</p>
+    } @else {
+      <p><strong>{{ member.fullName }}</strong> will be able to sign in again.</p>
+    }
+  }
+  <ng-container modal-actions>
+    <button type="button" class="btn btn-secondary" (click)="pendingStatusChange.set(null)">Cancel</button>
+    <button type="button" class="btn" [class.btn-danger]="member?.status === 'ACTIVE'"
+            [class.btn-primary]="member?.status !== 'ACTIVE'" [disabled]="statusSaving()" (click)="confirmStatusChange()">
+      {{ member?.status === 'ACTIVE' ? 'Disable' : 'Enable' }}
+    </button>
+  </ng-container>
+</app-modal>

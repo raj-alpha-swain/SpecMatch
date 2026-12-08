@@ -1,0 +1,89 @@
+# SpecMatch core-service configuration.
+# Secrets have NO defaults on purpose: the app fails fast if they are missing.
+# Local dev: put them in core-service/.env (see .env.example). Spring imports that file below.
+
+spring:
+  application:
+    name: core-service
+  config:
+    import: optional:file:.env[.properties],optional:file:core-service/.env[.properties]
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/specmatch_core?serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true}
+    username: ${DB_USERNAME:specmatch_core_app}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 5000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate          # Flyway owns the schema; Hibernate only checks it matches the entities
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+        type:
+          preferred_instant_jdbc_type: TIMESTAMP   # map java.time.Instant to DATETIME(6)
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+server:
+  port: ${SERVER_PORT:8080}
+  error:
+    include-message: never
+    include-stacktrace: never
+
+app:
+  security:
+    jwt:
+      issuer: ${JWT_ISSUER:specmatch-core}
+      audience: ${JWT_AUDIENCE:specmatch-api}
+      access-token-ttl: ${JWT_ACCESS_TOKEN_TTL:15m}
+      refresh-token-ttl: ${JWT_REFRESH_TOKEN_TTL:7d}
+      # Paths to PEM files created by scripts/generate-jwt-keys.sh. Leave empty in local dev to use an
+      # in-memory key pair (tokens die on restart). Production must set both and disable ephemeral keys.
+      private-key-path: ${JWT_PRIVATE_KEY_PATH:}
+      public-key-path: ${JWT_PUBLIC_KEY_PATH:}
+      key-id: ${JWT_KEY_ID:specmatch-core-key-1}
+      allow-ephemeral-keys: ${JWT_ALLOW_EPHEMERAL_KEYS:true}
+    refresh-cookie:
+      name: ${REFRESH_COOKIE_NAME:sm_refresh}
+      path: /api/v1/auth
+      secure: ${REFRESH_COOKIE_SECURE:true}
+      same-site: Strict
+    encryption:
+      # Base64 of 32 random bytes (AES-256). Generate: openssl rand -base64 32
+      key: ${APP_ENCRYPTION_KEY}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: SpecMatch core-service
+    version: 0.1.0
+
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:true}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:true}
+    path: /swagger-ui.html
+
+logging:
+  level:
+    com.specmatch: INFO

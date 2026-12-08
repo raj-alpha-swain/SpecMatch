@@ -1,0 +1,58 @@
+<div class="shell" [class.nav-open]="navOpen()">
+  <aside class="sidebar" aria-label="Sidebar">
+    <a class="brand" routerLink="/dashboard">
+      <span class="brand-mark" aria-hidden="true">S</span>
+      <span class="brand-name">SpecMatch</span>
+    </a>
+
+    @if (user(); as currentUser) {
+      <div class="workspace" title="Workspace">
+        <app-icon name="building" [size]="16" />
+        <span>{{ currentUser.organizationName }}</span>
+      </div>
+    }
+
+    <nav class="nav" aria-label="Main">
+      @for (item of navItems(); track item.path) {
+        <a class="nav-link" [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page"
+           (click)="navOpen.set(false)">
+          <app-icon [name]="item.icon" />
+          <span>{{ item.label }}</span>
+        </a>
+      }
+    </nav>
+
+    @if (user(); as currentUser) {
+      <div class="me">
+        <app-avatar [name]="currentUser.fullName" [size]="34" />
+        <div class="me-text">
+          <strong>{{ currentUser.fullName }}</strong>
+          <span>{{ roleLabel() }}</span>
+        </div>
+        <button type="button" class="icon-btn" (click)="logout()" aria-label="Sign out" title="Sign out">
+          <app-icon name="logout" />
+        </button>
+      </div>
+    }
+  </aside>
+
+  <div class="scrim" (click)="navOpen.set(false)" aria-hidden="true"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button type="button" class="icon-btn menu-btn" (click)="navOpen.set(true)" aria-label="Open navigation">
+        <app-icon name="menu" />
+      </button>
+      <div class="spacer"></div>
+      <span class="connection" [attr.data-state]="realtime.state()" role="status"
+            [attr.aria-label]="'Real-time connection: ' + connectionLabel()">
+        <span class="dot"></span>{{ connectionLabel() }}
+      </span>
+      <app-notification-bell />
+    </header>
+
+    <main class="content" id="main-content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

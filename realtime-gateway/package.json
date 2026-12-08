@@ -1,0 +1,23 @@
+{
+  "name": "specmatch-realtime-gateway",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Minimal Socket.IO gateway: authenticates browsers with core-issued JWTs, manages rooms and presence",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/index.js",
+    "dev": "node --watch --env-file-if-exists=.env src/index.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "jose": "^6.2.19",
+    "socket.io": "^4.8.4"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.4"
+  }
+}
